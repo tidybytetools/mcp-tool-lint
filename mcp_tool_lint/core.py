@@ -37,6 +37,7 @@ INJECTION_PATTERNS = [
      "gives the model a hidden instruction about which tool to call"),
 ]
 BASE64_RE = re.compile(r"(?<![A-Za-z0-9+/=])[A-Za-z0-9+/]{40,}={0,2}(?![A-Za-z0-9+/=])")
+MAX_WALK_DEPTH = 64
 
 
 class InputError(Exception):
@@ -49,7 +50,10 @@ def estimate_tokens(obj):
     This matches the common 'about 4 characters per token' rule for English and JSON.
     """
     if not isinstance(obj, str):
-        obj = json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+        try:
+            obj = json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+        except RecursionError:
+            obj = str(obj)
     return int(math.ceil(len(obj) / 4.0)) if obj else 0
 
 
@@ -107,12 +111,22 @@ def _pointer_get(root, ref):
 
 
 def _has_anchor(node, name):
-    if isinstance(node, dict):
-        if node.get("$anchor") == name or node.get("$dynamicAnchor") == name:
-            return True
-        return any(_has_anchor(v, name) for v in node.values())
-    if isinstance(node, list):
-        return any(_has_anchor(v, name) for v in node)
+    stack = [node]
+    seen = set()
+    while stack:
+        cur = stack.pop()
+        if isinstance(cur, dict):
+            if id(cur) in seen:
+                continue
+            seen.add(id(cur))
+            if cur.get("$anchor") == name or cur.get("$dynamicAnchor") == name:
+                return True
+            stack.extend(cur.values())
+        elif isinstance(cur, list):
+            if id(cur) in seen:
+                continue
+            seen.add(id(cur))
+            stack.extend(cur)
     return False
 
 
@@ -179,6 +193,9 @@ class Linter:
     def check_schema(self, tool, node, path, depth, pname=None):
         if isinstance(node, bool) or not isinstance(node, dict):
             return
+        if depth > MAX_WALK_DEPTH:
+            self.add("MTL013", tool, "schema exceeds max inspection depth (%d); deeper nodes skipped" % MAX_WALK_DEPTH, path)
+            return
         t = node.get("type")
         types = t if isinstance(t, list) else ([t] if t is not None else [])
         for ty in types:
@@ -228,6 +245,8 @@ class Linter:
                         self.add("MTL012", tool, 'parameter "%s" is vague and has no description' % name, p)
                     elif not has_desc:
                         self.add("MTL011", tool, 'property "%s" has no description' % name, p)
+                elif not isinstance(sub, bool):
+                    self.add("MTL021", tool, 'property "%s" schema must be a JSON object or boolean' % name, p)
                 self.check_schema(tool, sub, p, depth + 1, name)
         for key in ("items", "additionalProperties"):
             sub = node.get(key)
@@ -261,13 +280,13 @@ class Linter:
                     self.add("MTL015", tool, "enum value %s does not match type %s" % (json.dumps(v), "/".join(map(str, types))), path + ".enum")
 
 
-    def check_refs_and_compat(self, tool, root, path, node=None, seen=None):
+    def check_refs_and_compat(self, tool, root, path, node=None, seen=None, depth=0):
         """MTL029 dangling local $ref, MTL030 object additionalProperties or $ref with sibling keywords."""
         if node is None:
             node = root
         if seen is None:
             seen = set()
-        if not isinstance(node, dict) or id(node) in seen:
+        if not isinstance(node, dict) or id(node) in seen or depth > MAX_WALK_DEPTH:
             return
         seen.add(id(node))
         if "$ref" in node:
@@ -304,7 +323,7 @@ class Linter:
                      % ("an object schema" if isinstance(ap, dict) else "a list"), path + ".additionalProperties")
         for suffix, sub in _iter_subschemas(node):
             if isinstance(sub, dict):
-                self.check_refs_and_compat(tool, root, path + suffix, sub, seen)
+                self.check_refs_and_compat(tool, root, path + suffix, sub, seen, depth + 1)
 
     # ---------- tool checks ----------
     def check_tool(self, tool, index):
