@@ -22,7 +22,7 @@
     {
       "registryType": "mcpb",
       "identifier": "https://github.com/tidybytetools/mcp-tool-lint/releases/download/v1.1.1/mcp-tool-lint-1.1.1.mcpb",
-      "fileSha256": "2a286faf4c2eedffd2dc5e0b482af4b77e70776b30b5b58569e68bd29a217b3a",
+      "fileSha256": "6a8d58146d992afbfa96b9d85e1977252b5bd88369f20ca639a17bd9c472a862",
       "transport": {
         "type": "stdio"
       }
