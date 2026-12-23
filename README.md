@@ -1,5 +1,7 @@
 # mcp-tool-lint
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-tidybytetools-mcp-tool-lint-b4f92c21/badge.svg)](https://www.tensorblock.co/mcp/servers/github-tidybytetools-mcp-tool-lint-b4f92c21)
+
 A small, free linter for MCP tools. It reads the tool list your MCP server gives out and tells you what is broken, what wastes tokens, and what could trick an AI model.
 
 - **Zero dependencies.** Only the Python standard library. Python 3.10 or newer.
