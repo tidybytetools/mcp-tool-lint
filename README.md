@@ -21,6 +21,12 @@ Install from [PyPI](https://pypi.org/project/mcp-tool-lint/):
 pip install mcp-tool-lint
 ```
 
+Or with Homebrew on macOS or Linux ([tidybytetools/homebrew-tap](https://github.com/tidybytetools/homebrew-tap)):
+
+```bash
+brew install tidybytetools/tap/mcp-tool-lint
+```
+
 Or run it without installing, with [uv](https://docs.astral.sh/uv/):
 
 ```bash
