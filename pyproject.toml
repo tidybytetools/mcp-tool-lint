@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mcp-tool-lint"
-version = "1.1.0"
+version = "1.1.1"
 description = "Lint MCP tool definitions for broken schemas, wasted tokens, missing safety annotations and prompt-injection text."
 readme = "README.md"
 license = "MIT"

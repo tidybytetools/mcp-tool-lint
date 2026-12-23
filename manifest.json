@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "mcp-tool-lint",
   "display_name": "MCP Tool Lint",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Free linter for MCP tool definitions: broken schemas, wasted tokens, missing safety annotations and prompt-injection text",
   "long_description": "Reads the tool list an MCP server gives out (a tools/list result, a JSON array of tools, or a JSON-RPC response) and reports broken JSON schemas, vague or missing descriptions, missing safety annotations, prompt-injection text and token cost, with a score from 0 to 100 and 30 rules. Runs on your computer. Nothing is uploaded.\n\nFree browser version: https://tidybytetools.com/tools/mcp-lint/",
   "author": {

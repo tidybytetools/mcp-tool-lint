@@ -15,6 +15,12 @@ Made by [Tidy Byte Tools](https://tidybytetools.com). More free tools: [tidybyte
 [![ci](https://github.com/tidybytetools/mcp-tool-lint/actions/workflows/ci.yml/badge.svg)](https://github.com/tidybytetools/mcp-tool-lint/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/tidybytetools/mcp-tool-lint/blob/main/LICENSE)
 
+## Try it free in your browser & Open Dataset
+
+- **Browser linter (no install):** [MCP Tool Lint on Hugging Face](https://huggingface.co/spaces/tidybytetools/mcp-tool-lint) runs the same 30 rules on a pasted tool list, right in your browser.
+- **Open dataset:** [Official MCP Registry Audit 2027](https://huggingface.co/datasets/tidybytetools/official-mcp-registry-audit-2027) has the lint results for all 2,059 servers in the Official MCP Registry, free to browse and download.
+- **Full report:** [Official MCP Registry schema audit 2027](https://tidybytetools.com/guides/official-mcp-registry-schema-audit-2027/) explains the findings and how to fix the most common problems.
+
 ## Install / Quick Start
 
 Install from [PyPI](https://pypi.org/project/mcp-tool-lint/):
@@ -46,7 +52,7 @@ echo '{"tools":[{"name":"get_weather","description":"Get the current weather for
 Exact output (exit code 0):
 
 ```text
-mcp-tool-lint 1.1.0  |  stdin
+mcp-tool-lint 1.1.1  |  stdin
 
 No problems found.
 
@@ -83,7 +89,7 @@ mcp-tool-lint examples/bad-tools.json
 ```
 
 ```text
-mcp-tool-lint 1.1.0  |  examples/bad-tools.json
+mcp-tool-lint 1.1.1  |  examples/bad-tools.json
 
 Errors (10)
   MTL001  (tool #4): tool #4 has no name
@@ -129,7 +135,7 @@ mcp-tool-lint examples/good-tools.json
 ```
 
 ```text
-mcp-tool-lint 1.1.0  |  examples/good-tools.json
+mcp-tool-lint 1.1.1  |  examples/good-tools.json
 
 No problems found.
 
@@ -147,7 +153,7 @@ mcp-tool-lint --cmd "python3 mcp/server.py"
 ```
 
 ```text
-mcp-tool-lint 1.1.0  |  cmd: python3 mcp/server.py
+mcp-tool-lint 1.1.1  |  cmd: python3 mcp/server.py
 
 No problems found.
 
@@ -211,7 +217,7 @@ mcp-tool-lint tools.json --format sarif > mcp-tool-lint.sarif
 | MTL010 | warning | Property has no type |
 | MTL011 | warning | Property has no description |
 | MTL012 | warning | Vague parameter name (data, input, arg, x, ...) with no description |
-| MTL013 | warning | Schema nested deeper than 4 levels |
+| MTL013 | warning | Schema nested deeper than 4 levels (also flags schemas deeper than 64 levels, which are skipped) |
 | MTL014 | warning | Large or deep anyOf/oneOf that confuses smaller models |
 | MTL015 | error | Invalid enum (empty, duplicates, or values of the wrong type) |
 | MTL016 | warning | Write, delete, send or exec style tool is missing safety annotations |
@@ -219,7 +225,7 @@ mcp-tool-lint tools.json --format sarif > mcp-tool-lint.sarif
 | MTL018 | warning | All tool definitions together go over the token budget |
 | MTL019 | warning | One tool definition goes over the per-tool token budget |
 | MTL020 | error | Tool entry is not a JSON object |
-| MTL021 | error | required or properties has the wrong JSON type |
+| MTL021 | error | required or properties has the wrong JSON type, or a property schema is neither a JSON object nor a boolean |
 | MTL022 | warning | Tool name does not use snake_case or camelCase words |
 | MTL023 | info | Tool has no annotations at all |
 | MTL024 | warning | Annotation hint has a value that is not true or false |

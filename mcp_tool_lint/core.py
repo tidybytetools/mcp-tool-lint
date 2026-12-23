@@ -6,7 +6,7 @@ from urllib.parse import unquote
 
 from .rules import RULE_MAP
 
-__version__ = "1.1.0"
+__version__ = "1.1.1"
 
 NAME_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
 STYLE_RE = re.compile(r"^(?:[a-z0-9]+(?:[_.-][a-z0-9]+)*|[a-z][a-zA-Z0-9]*|[A-Z][a-zA-Z0-9]*)$")
