@@ -2,10 +2,11 @@
 import json
 import math
 import re
+from urllib.parse import unquote
 
 from .rules import RULE_MAP
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 NAME_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
 STYLE_RE = re.compile(r"^(?:[a-z0-9]+(?:[_.-][a-z0-9]+)*|[a-z][a-zA-Z0-9]*|[A-Z][a-zA-Z0-9]*)$")
@@ -75,6 +76,72 @@ def _split_words(name):
     for p in parts:
         words += re.findall(r"[A-Z]?[a-z0-9]+|[A-Z]+(?![a-z])", p) or [p]
     return [w.lower() for w in words if w]
+
+# ---------- $ref and additionalProperties compatibility (1.1.0) ----------
+SCHEMA_MAP_KEYS = ("properties", "patternProperties", "$defs", "definitions", "dependentSchemas")
+SCHEMA_LIST_KEYS = ("anyOf", "oneOf", "allOf", "prefixItems")
+SCHEMA_NODE_KEYS = ("items", "additionalItems", "unevaluatedItems", "contains", "unevaluatedProperties",
+                    "propertyNames", "not", "if", "then", "else", "contentSchema")
+REF_ANNOTATION_SIBLINGS = {"$ref", "description", "title", "default", "examples", "deprecated", "readOnly",
+                          "writeOnly", "$comment", "$defs", "definitions"}
+
+
+def _pointer_get(root, ref):
+    """Resolve a local JSON Pointer reference (#/...) inside root. Returns (found, value)."""
+    frag = unquote(ref[1:])
+    if frag == "":
+        return True, root
+    if not frag.startswith("/"):
+        return False, None  # plain-name anchors (#name) are handled by the caller
+    node = root
+    for raw in frag[1:].split("/"):
+        part = raw.replace("~1", "/").replace("~0", "~")
+        if isinstance(node, dict) and part in node:
+            node = node[part]
+        elif isinstance(node, list) and part.isdigit() and (part == "0" or not part.startswith("0")) \
+                and int(part) < len(node):
+            node = node[int(part)]
+        else:
+            return False, None
+    return True, node
+
+
+def _has_anchor(node, name):
+    if isinstance(node, dict):
+        if node.get("$anchor") == name or node.get("$dynamicAnchor") == name:
+            return True
+        return any(_has_anchor(v, name) for v in node.values())
+    if isinstance(node, list):
+        return any(_has_anchor(v, name) for v in node)
+    return False
+
+
+def _iter_subschemas(node):
+    """Yield (key_suffix, subschema) for every schema directly inside this schema node."""
+    for key in SCHEMA_MAP_KEYS:
+        sub = node.get(key)
+        if isinstance(sub, dict):
+            for name, v in sub.items():
+                yield ".%s.%s" % (key, name), v
+    for key in SCHEMA_LIST_KEYS:
+        sub = node.get(key)
+        if isinstance(sub, list):
+            for i, v in enumerate(sub):
+                yield ".%s[%d]" % (key, i), v
+        elif key == "items" and isinstance(sub, list):  # draft-04 tuple form
+            pass
+    items = node.get("items")
+    if isinstance(items, list):
+        for i, v in enumerate(items):
+            yield ".items[%d]" % i, v
+    for key in SCHEMA_NODE_KEYS + ("additionalProperties",):
+        if key in node:
+            yield "." + key, node[key]
+    deps = node.get("dependencies")
+    if isinstance(deps, dict):
+        for name, v in deps.items():
+            if isinstance(v, dict):
+                yield ".dependencies.%s" % name, v
 
 
 class Linter:
@@ -193,6 +260,52 @@ class Linter:
                 if not any(_type_matches(v, ty) for ty in types):
                     self.add("MTL015", tool, "enum value %s does not match type %s" % (json.dumps(v), "/".join(map(str, types))), path + ".enum")
 
+
+    def check_refs_and_compat(self, tool, root, path, node=None, seen=None):
+        """MTL029 dangling local $ref, MTL030 object additionalProperties or $ref with sibling keywords."""
+        if node is None:
+            node = root
+        if seen is None:
+            seen = set()
+        if not isinstance(node, dict) or id(node) in seen:
+            return
+        seen.add(id(node))
+        if "$ref" in node:
+            ref = node["$ref"]
+            if not isinstance(ref, str):
+                self.add("MTL029", tool, "$ref must be a string, got %s. Fix: use a local pointer such as \"#/$defs/Name\"."
+                         % json.dumps(ref), path + ".$ref")
+            elif ref.startswith("#"):
+                frag = unquote(ref[1:])
+                if frag == "" or frag.startswith("/"):
+                    ok, _ = _pointer_get(root, ref)
+                else:
+                    ok = _has_anchor(root, frag)
+                if not ok:
+                    self.add("MTL029", tool, 'dangling $ref "%s": it does not point to anything inside this %s. '
+                             'Fix: put the missing $defs/definitions entry back into this schema, or inline the definition '
+                             'it should point to (FastMCP #7165 failure mode).' % (ref, path.split(".")[0]), path + ".$ref")
+            else:
+                self.add("MTL029", tool, 'external $ref "%s" cannot be resolved inside this tool schema, so clients '
+                         'see a dangling pointer. Fix: inline the referenced schema or copy it into $defs and use "#/$defs/Name".'
+                         % ref, path + ".$ref")
+            siblings = sorted(k for k in node if k not in REF_ANNOTATION_SIBLINGS)
+            if siblings:
+                self.add("MTL030", tool, "$ref has sibling keywords (%s). Some MCP libraries and clients drop or ignore "
+                         "siblings next to $ref, so fields can go missing (draft-07 ignores them; punkpeye/fastmcp #704). "
+                         "Fix: move the siblings into an allOf, e.g. {\"allOf\": [{\"$ref\": ...}], ...}."
+                         % ", ".join(siblings), path)
+        ap = node.get("additionalProperties")
+        if isinstance(ap, (dict, list)):
+            self.add("MTL030", tool, "additionalProperties is %s, not true or false. JSON Schema allows this, but strict "
+                     "Zod-based MCP clients reject it (FastMCP #2459: \"ZodError: Expected boolean, received object\"). "
+                     "Fix: if those clients must work, use a boolean (for example set an explicit schema with "
+                     "\"additionalProperties\": true), accepting that the value type details are dropped, or update the client."
+                     % ("an object schema" if isinstance(ap, dict) else "a list"), path + ".additionalProperties")
+        for suffix, sub in _iter_subschemas(node):
+            if isinstance(sub, dict):
+                self.check_refs_and_compat(tool, root, path + suffix, sub, seen)
+
     # ---------- tool checks ----------
     def check_tool(self, tool, index):
         label = "(tool #%d)" % (index + 1)
@@ -233,12 +346,15 @@ class Linter:
             if schema.get("type") != "object":
                 self.add("MTL008", label, "inputSchema.type is %s, must be \"object\"" % json.dumps(schema.get("type")))
             self.check_schema(label, schema, "inputSchema", 1)
+            self.check_refs_and_compat(label, schema, "inputSchema")
         out = tool.get("outputSchema")
         if out is not None:
             if not isinstance(out, dict) or out.get("type") != "object":
                 self.add("MTL026", label, "outputSchema should be an object schema")
-            elif isinstance(out, dict):
-                self.check_schema(label, out, "outputSchema", 1)
+            if isinstance(out, dict):
+                if out.get("type") == "object":
+                    self.check_schema(label, out, "outputSchema", 1)
+                self.check_refs_and_compat(label, out, "outputSchema")
         self.check_annotations(label, tool)
         tokens = estimate_tokens(tool)
         if tokens > self.tool_token_budget:

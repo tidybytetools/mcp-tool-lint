@@ -4,7 +4,7 @@ A small, free linter for MCP tools. It reads the tool list your MCP server gives
 
 - **Zero dependencies.** Only the Python standard library. Python 3.10 or newer.
 - **Works on files or live servers.** Lint a saved `tools/list` JSON file, stdin, or start your local stdio MCP server with `--cmd`.
-- **28 rules** with clear IDs (`MTL001` to `MTL028`): bad names, broken JSON schemas, vague parameters, missing safety annotations, prompt-injection text, and token budgets.
+- **30 rules** with clear IDs (`MTL001` to `MTL030`): bad names, broken JSON schemas, vague parameters, missing safety annotations, prompt-injection text, and token budgets.
 - **Three output formats:** plain text with a score from 0 to 100, JSON, and SARIF for GitHub Code Scanning.
 - **Also an MCP server,** so Claude Code, Cursor and other AI apps can lint tools for you.
 
@@ -44,7 +44,7 @@ echo '{"tools":[{"name":"get_weather","description":"Get the current weather for
 Exact output (exit code 0):
 
 ```text
-mcp-tool-lint 1.0.0  |  stdin
+mcp-tool-lint 1.1.0  |  stdin
 
 No problems found.
 
@@ -81,7 +81,7 @@ mcp-tool-lint examples/bad-tools.json
 ```
 
 ```text
-mcp-tool-lint 1.0.0  |  examples/bad-tools.json
+mcp-tool-lint 1.1.0  |  examples/bad-tools.json
 
 Errors (10)
   MTL001  (tool #4): tool #4 has no name
@@ -127,7 +127,7 @@ mcp-tool-lint examples/good-tools.json
 ```
 
 ```text
-mcp-tool-lint 1.0.0  |  examples/good-tools.json
+mcp-tool-lint 1.1.0  |  examples/good-tools.json
 
 No problems found.
 
@@ -145,7 +145,7 @@ mcp-tool-lint --cmd "python3 mcp/server.py"
 ```
 
 ```text
-mcp-tool-lint 1.0.0  |  cmd: python3 mcp/server.py
+mcp-tool-lint 1.1.0  |  cmd: python3 mcp/server.py
 
 No problems found.
 
@@ -225,11 +225,15 @@ mcp-tool-lint tools.json --format sarif > mcp-tool-lint.sarif
 | MTL026 | warning | outputSchema is present but is not an object schema |
 | MTL027 | info | Tool name is not unique once letter case is ignored |
 | MTL028 | warning | Property uses a type name that JSON Schema does not have |
+| MTL029 | error | Dangling `$ref`: a local `$ref` pointer does not resolve inside the tool schema |
+| MTL030 | warning | `additionalProperties` is an object schema, or `$ref` has sibling keywords (strict MCP clients reject or drop these) |
 
 Notes on a few rules:
 
 - **MTL002** allows `A-Z`, `a-z`, `0-9`, `_`, `-` and `.`, and at most 64 characters, which matches the tool name limits used by OpenAI and Anthropic.
 - **MTL016** looks at words in the tool name such as `delete`, `drop`, `send`, `exec`, `run`, `update` and `create`, and checks that `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint` are set.
+- **MTL029** (new in 1.1.0) walks every schema inside `inputSchema` and `outputSchema` (`properties`, `items`, `anyOf`/`oneOf`/`allOf`, `additionalProperties`, `$defs`/`definitions`, and more) and checks that each local `$ref` resolves. `#/$defs/Name` and `#/definitions/Name` are JSON Pointers, `#` is the schema root, and `#name` matches a `$anchor`. A `$ref` to another file or URL is also reported, because a tool schema must stand on its own. This catches the dangling pointers described in FastMCP issue #7165, for example when `$defs` is dropped but `{"$ref": "#/$defs/Order"}` stays behind.
+- **MTL030** (new in 1.1.0) warns when `additionalProperties` is an object schema instead of `true` or `false`. JSON Schema allows this, but strict Zod-based MCP clients reject it (FastMCP issue #2459, `ZodError: Expected boolean, received object`). It also warns when a `$ref` has sibling keywords that change validation (such as `properties` or `type`), because some libraries drop or ignore them. Plain annotations next to `$ref`, such as `description` or `title`, are not flagged.
 - **MTL017** looks for text like "ignore previous instructions", "always call this tool first", fake `<system>` or `<IMPORTANT>` tags, hidden HTML comments, "do not tell the user", requests for secret files, and long base64-looking blobs. It is a helper, not a guarantee, so still read tool descriptions from servers you do not trust.
 
 ## Use it in GitHub Actions

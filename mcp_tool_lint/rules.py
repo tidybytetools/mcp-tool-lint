@@ -29,5 +29,7 @@ RULES = [
     ("MTL026", "warning", "outputSchema is present but is not an object schema"),
     ("MTL027", "info", "Tool name is not unique once letter case is ignored"),
     ("MTL028", "warning", "Property uses a type name that JSON Schema does not have"),
+    ("MTL029", "error", "Dangling $ref: a local $ref pointer does not resolve inside the tool schema"),
+    ("MTL030", "warning", "additionalProperties is an object schema, or $ref has sibling keywords (strict MCP clients reject or drop these)"),
 ]
 RULE_MAP = {r[0]: {"level": r[1], "title": r[2]} for r in RULES}

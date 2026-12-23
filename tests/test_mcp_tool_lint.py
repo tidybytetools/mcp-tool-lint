@@ -265,6 +265,14 @@ class TestRules(unittest.TestCase):
         for rid, _, _ in RULES:
             self.assertIn(rid.lower(), names, rid)
 
+    def test_mtl029_dangling_ref(self):
+        t = tool(props={"order": {"$ref": "#/$defs/Order"}})
+        self.assertIn("MTL029", rules_of(lint_tools([t]), "error"))
+
+    def test_mtl030_object_additional_properties(self):
+        t = tool(outputSchema={"type": "object", "additionalProperties": {"type": "string"}})
+        self.assertIn("MTL030", rules_of(lint_tools([t]), "warning"))
+
     def test_score_drops_with_errors(self):
         t = tool(name="bad name")
         rep = lint_tools([t])
@@ -499,6 +507,134 @@ class TestMCPServer(unittest.TestCase):
     def test_parse_error(self):
         p = subprocess.run([sys.executable, SERVER], input="{nope\n", capture_output=True, text=True, timeout=30)
         self.assertEqual(json.loads(p.stdout)["error"]["code"], -32700)
+
+
+class TestRefsAndCompat(unittest.TestCase):
+    """MTL029 (dangling $ref) and MTL030 (object additionalProperties / $ref siblings), added in 1.1.0."""
+
+    def findings(self, t, rule):
+        return [f for f in lint_tools([t])["findings"] if f["rule"] == rule]
+
+    # ---- MTL029 ----
+    def test_mtl029_fastmcp_7165_dangling_defs_ref(self):
+        # FastMCP 2.13.0 style schema after $defs was dropped (our guide's create_order example).
+        t = tool(name="create_order", props={"order": {"$ref": "#/$defs/Order"}})
+        fs = self.findings(t, "MTL029")
+        self.assertEqual(len(fs), 1)
+        self.assertEqual(fs[0]["level"], "error")
+        self.assertEqual(fs[0]["path"], "inputSchema.properties.order.$ref")
+        self.assertIn("#/$defs/Order", fs[0]["message"])
+        self.assertIn("$defs", fs[0]["message"])
+
+    def test_mtl029_resolving_defs_ref_is_clean(self):
+        t = tool(name="create_order", props={"order": {"$ref": "#/$defs/Order"}})
+        t["inputSchema"]["$defs"] = {"Order": {"type": "object", "description": "An order.",
+                                              "properties": {"id": {"type": "string", "description": "Order id."}}}}
+        self.assertNotIn("MTL029", rules_of(lint_tools([t])))
+
+    def test_mtl029_definitions_and_nested_paths(self):
+        t = tool(props={"a": {"$ref": "#/definitions/A"},
+                        "b": {"type": "array", "description": "B.", "items": {"$ref": "#/definitions/A/properties/x"}},
+                        "c": {"description": "C.", "anyOf": [{"$ref": "#/definitions/Missing"}, {"type": "null"}]}})
+        t["inputSchema"]["definitions"] = {"A": {"type": "object", "properties": {"x": {"type": "string"}}}}
+        fs = self.findings(t, "MTL029")
+        self.assertEqual([f["path"] for f in fs], ["inputSchema.properties.c.anyOf[0].$ref"])
+
+    def test_mtl029_dangling_inside_sibling_keyword_and_defs(self):
+        # FastMCP #7165: dereference_refs can leave dangling $ref inside sibling keywords.
+        t = tool(props={"p": {"$ref": "#/$defs/Base", "allOf": [{"$ref": "#/$defs/Gone"}]}})
+        t["inputSchema"]["$defs"] = {"Base": {"type": "object"}, "Other": {"$ref": "#/$defs/AlsoGone"}}
+        paths = sorted(f["path"] for f in self.findings(t, "MTL029"))
+        self.assertEqual(paths, ["inputSchema.$defs.Other.$ref", "inputSchema.properties.p.allOf[0].$ref"])
+
+    def test_mtl029_output_schema(self):
+        t = tool(outputSchema={"type": "object", "properties": {"r": {"$ref": "#/$defs/Result"}}})
+        fs = self.findings(t, "MTL029")
+        self.assertEqual([f["path"] for f in fs], ["outputSchema.properties.r.$ref"])
+        t2 = tool(outputSchema={"additionalProperties": {"$ref": "#/$defs/Nope"}})
+        self.assertEqual(len(self.findings(t2, "MTL029")), 1)
+
+    def test_mtl029_pointer_escaping_root_and_arrays(self):
+        t = tool(props={"a": {"$ref": "#/$defs/a~1b~0c"},
+                        "b": {"$ref": "#/properties/a"},
+                        "c": {"$ref": "#"},
+                        "d": {"description": "D.", "anyOf": [{"type": "string"}]}, "e": {"$ref": "#/properties/d/anyOf/0"},
+                        "f": {"$ref": "#/$defs/a%2Fb"}})
+        t["inputSchema"]["$defs"] = {"a/b~c": {"type": "string"}, "a%2Fb": {"type": "string"}}  # %2F decodes? no: keep literal
+        fs = self.findings(t, "MTL029")
+        # "#/$defs/a%2Fb" percent-decodes to a/b, which is not defined (the literal key is "a%2Fb").
+        self.assertEqual([f["path"] for f in fs], ["inputSchema.properties.f.$ref"])
+
+    def test_mtl029_anchor_and_external_and_non_string(self):
+        t = tool(props={"a": {"$ref": "#node"}, "b": {"$ref": "#nowhere"},
+                        "c": {"$ref": "https://example.com/schema.json"}, "d": {"$ref": 5}})
+        t["inputSchema"]["$defs"] = {"N": {"$anchor": "node", "type": "string"}}
+        paths = sorted(f["path"] for f in self.findings(t, "MTL029"))
+        self.assertEqual(paths, ["inputSchema.properties.b.$ref", "inputSchema.properties.c.$ref",
+                                 "inputSchema.properties.d.$ref"])
+
+    def test_mtl029_ref_inside_default_or_example_is_data(self):
+        t = tool(props={"a": {"type": "object", "description": "A.", "default": {"$ref": "#/$defs/NotASchema"}}})
+        self.assertNotIn("MTL029", rules_of(lint_tools([t])))
+
+    # ---- MTL030 ----
+    def test_mtl030_fastmcp_2459_object_additional_properties(self):
+        t = tool(name="test_tool", outputSchema={
+            "type": "object",
+            "additionalProperties": {"type": "array", "items": {"type": "object", "additionalProperties": True}},
+        })
+        fs = self.findings(t, "MTL030")
+        self.assertEqual(len(fs), 1)
+        self.assertEqual(fs[0]["level"], "warning")
+        self.assertEqual(fs[0]["path"], "outputSchema.additionalProperties")
+        self.assertIn("Expected boolean, received object", fs[0]["message"])
+
+    def test_mtl030_boolean_additional_properties_is_fine(self):
+        for v in (True, False):
+            t = tool(outputSchema={"type": "object", "additionalProperties": v})
+            t["inputSchema"]["additionalProperties"] = v
+            self.assertNotIn("MTL030", rules_of(lint_tools([t])), v)
+
+    def test_mtl030_nested_object_additional_properties(self):
+        t = tool(props={"m": {"type": "object", "description": "M.",
+                              "additionalProperties": {"type": "integer"}}})
+        fs = self.findings(t, "MTL030")
+        self.assertEqual([f["path"] for f in fs], ["inputSchema.properties.m.additionalProperties"])
+
+    def test_mtl030_ref_with_sibling_keywords(self):
+        # punkpeye/fastmcp #704: $ref with sibling properties lost the referenced fields.
+        t = tool(props={"body": {"$ref": "#/$defs/Body", "properties": {"id": {"type": "string"}}}})
+        t["inputSchema"]["$defs"] = {"Body": {"type": "object"}}
+        fs = self.findings(t, "MTL030")
+        self.assertEqual(len(fs), 1)
+        self.assertIn("properties", fs[0]["message"])
+        self.assertEqual(fs[0]["path"], "inputSchema.properties.body")
+
+    def test_mtl030_ref_with_only_annotations_is_fine(self):
+        # Pydantic commonly writes {"$ref": ..., "description": ...}; that is not flagged.
+        t = tool(props={"order": {"$ref": "#/$defs/Order", "description": "The order.", "title": "Order"}})
+        t["inputSchema"]["$defs"] = {"Order": {"type": "object"}}
+        self.assertNotIn("MTL030", rules_of(lint_tools([t])))
+
+    def test_mtl029_and_mtl030_cli_exit_codes(self):
+        dangling = {"tools": [tool(name="create_order", props={"order": {"$ref": "#/$defs/Order"}})]}
+        code, out, _ = run_cli(["-"], json.dumps(dangling))
+        self.assertEqual(code, 1)
+        self.assertIn("MTL029", out)
+        objap = {"tools": [tool(outputSchema={"type": "object", "additionalProperties": {"type": "string"}})]}
+        code, out, _ = run_cli(["-"], json.dumps(objap))
+        self.assertEqual(code, 0)
+        self.assertIn("MTL030", out)
+        code, out, _ = run_cli(["-", "--strict"], json.dumps(objap))
+        self.assertEqual(code, 1)
+        code, out, _ = run_cli(["--list-rules"])
+        self.assertIn("MTL029", out)
+        self.assertIn("MTL030", out)
+
+    def test_version_is_1_1_0(self):
+        from mcp_tool_lint import __version__
+        self.assertEqual(__version__, "1.1.0")
+        self.assertEqual(lint_tools([tool()])["version"], "1.1.0")
 
 
 if __name__ == "__main__":

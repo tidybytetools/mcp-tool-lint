@@ -9,7 +9,7 @@ import time
 
 from .core import InputError
 
-CLIENT_INFO = {"name": "mcp-tool-lint", "version": "1.0.0"}
+CLIENT_INFO = {"name": "mcp-tool-lint", "version": "1.1.0"}
 
 
 def _reader(stream, q):
