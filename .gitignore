@@ -6,3 +6,4 @@ build/
 dist/
 .venv/
 _ref/
+dist-mcpb/

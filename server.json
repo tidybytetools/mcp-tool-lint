@@ -1,0 +1,50 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.tidybytetools/mcp-tool-lint",
+  "title": "MCP Tool Lint",
+  "description": "Free MCP tool-definition linter. Use it when you ask: Check my MCP tools for broken schemas.",
+  "repository": {
+    "url": "https://github.com/tidybytetools/mcp-tool-lint",
+    "source": "github"
+  },
+  "websiteUrl": "https://tidybytetools.com/tools/mcp-lint/",
+  "version": "1.0.0",
+  "icons": [
+    {
+      "src": "https://tidybytetools.com/assets/img/mark-512.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/tidybytetools/mcp-tool-lint/releases/download/v1.0.0/mcp-tool-lint-1.0.0.mcpb",
+      "fileSha256": "07e3759b3d48e8a091fdc6b03fb6063ca848d33e6a64eb206790ce3413089aa5",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ],
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "publisher": "Tidy Byte Tools",
+      "pricing": "free",
+      "catalog": "https://tidybytetools.com/tools.json",
+      "category": "developer-tools",
+      "keywords": [
+        "mcp",
+        "mcp-server",
+        "mcp-tools",
+        "linter",
+        "json-schema",
+        "token-usage",
+        "developer-tools"
+      ],
+      "install": "git clone https://github.com/tidybytetools/mcp-tool-lint && claude mcp add mcp-tool-lint -- python3 \"$PWD/mcp-tool-lint/mcp/server.py\"",
+      "use_when": "Check my MCP tools for broken schemas."
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "manifest_version": "0.3",
+  "name": "mcp-tool-lint",
+  "display_name": "MCP Tool Lint",
+  "version": "1.0.0",
+  "description": "Free linter for MCP tool definitions: broken schemas, wasted tokens, missing safety annotations and prompt-injection text",
+  "long_description": "Reads the tool list an MCP server gives out (a tools/list result, a JSON array of tools, or a JSON-RPC response) and reports broken JSON schemas, vague or missing descriptions, missing safety annotations, prompt-injection text and token cost, with a score from 0 to 100 and 28 rules. Runs on your computer. Nothing is uploaded.\n\nFree browser version: https://tidybytetools.com/tools/mcp-lint/",
+  "author": {
+    "name": "Tidy Byte Tools",
+    "url": "https://tidybytetools.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tidybytetools/mcp-tool-lint"
+  },
+  "homepage": "https://tidybytetools.com/tools/mcp-lint/",
+  "documentation": "https://github.com/tidybytetools/mcp-tool-lint#readme",
+  "support": "https://github.com/tidybytetools/mcp-tool-lint/issues",
+  "icon": "icon.png",
+  "server": {
+    "type": "python",
+    "entry_point": "mcp/server.py",
+    "mcp_config": {
+      "command": "python",
+      "args": [
+        "${__dirname}/mcp/server.py"
+      ],
+      "env": {}
+    }
+  },
+  "tools": [
+    {
+      "name": "lint_mcp_tools",
+      "description": "Lint MCP tool definitions and return a score from 0 to 100 plus every finding."
+    },
+    {
+      "name": "estimate_mcp_tokens",
+      "description": "Estimate how many context tokens an MCP tool list uses."
+    }
+  ],
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "lint",
+    "ai-agents",
+    "json-schema"
+  ],
+  "license": "MIT",
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "python": ">=3.10"
+    }
+  }
+}
