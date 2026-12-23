@@ -13,7 +13,43 @@ Made by [Tidy Byte Tools](https://tidybytetools.com). More free tools: [tidybyte
 [![ci](https://github.com/tidybytetools/mcp-tool-lint/actions/workflows/ci.yml/badge.svg)](https://github.com/tidybytetools/mcp-tool-lint/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/tidybytetools/mcp-tool-lint/blob/main/LICENSE)
 
-## Install
+## Install / Quick Start
+
+Install from [PyPI](https://pypi.org/project/mcp-tool-lint/):
+
+```bash
+pip install mcp-tool-lint
+```
+
+Or run it without installing, with [uv](https://docs.astral.sh/uv/):
+
+```bash
+uvx mcp-tool-lint --version
+```
+
+### First command
+
+Lint a small tool list piped in on stdin (works right after install, no repo clone needed):
+
+```bash
+echo '{"tools":[{"name":"get_weather","description":"Get the current weather for a city.","inputSchema":{"type":"object","properties":{"city":{"type":"string","description":"City name"}},"required":["city"]},"annotations":{"readOnlyHint":true}}]}' | mcp-tool-lint -
+```
+
+Exact output (exit code 0):
+
+```text
+mcp-tool-lint 1.0.0  |  stdin
+
+No problems found.
+
+Tools: 1   Estimated tokens: 60 (budget 4000)
+Errors: 0   Warnings: 0   Info: 0
+Score: 100/100
+```
+
+(With `uvx`, use `uvx mcp-tool-lint -` instead of `mcp-tool-lint -`.)
+
+### Install from source
 
 ```bash
 git clone https://github.com/tidybytetools/mcp-tool-lint
@@ -22,7 +58,7 @@ pip install .
 mcp-tool-lint --help
 ```
 
-Or run it without installing:
+Or run it from the source folder without installing:
 
 ```bash
 python3 -m mcp_tool_lint examples/good-tools.json
