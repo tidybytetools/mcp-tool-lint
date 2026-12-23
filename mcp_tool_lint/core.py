@@ -53,7 +53,28 @@ def estimate_tokens(obj):
         try:
             obj = json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
         except RecursionError:
-            obj = str(obj)
+            chars = 0
+            stack = [obj]
+            seen = set()
+            while stack:
+                cur = stack.pop()
+                if isinstance(cur, dict):
+                    if id(cur) in seen:
+                        continue
+                    seen.add(id(cur))
+                    chars += 2
+                    for k, v in cur.items():
+                        chars += len(str(k)) + 4
+                        stack.append(v)
+                elif isinstance(cur, list):
+                    if id(cur) in seen:
+                        continue
+                    seen.add(id(cur))
+                    chars += 2
+                    stack.extend(cur)
+                else:
+                    chars += len(str(cur)) + 2
+            return int(math.ceil(chars / 4.0)) if chars else 0
     return int(math.ceil(len(obj) / 4.0)) if obj else 0
 
 
