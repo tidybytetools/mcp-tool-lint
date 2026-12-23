@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,12 +7,12 @@ name = "mcp-tool-lint"
 version = "1.0.0"
 description = "Lint MCP tool definitions for broken schemas, wasted tokens, missing safety annotations and prompt-injection text."
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Tidy Byte Tools" }]
 requires-python = ">=3.10"
-keywords = ["mcp", "model-context-protocol", "linter", "ai-agents", "json-schema", "sarif"]
+keywords = ["mcp", "mcp-server", "model-context-protocol", "linter", "ai-agents", "json-schema", "sarif"]
 classifiers = [
-  "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
@@ -23,8 +23,11 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://tidybytetools.com/tools/"
+Homepage = "https://tidybytetools.com/tools/mcp-lint/"
+"Online Tool" = "https://tidybytetools.com/tools/mcp-lint/"
 Repository = "https://github.com/tidybytetools/mcp-tool-lint"
+Issues = "https://github.com/tidybytetools/mcp-tool-lint/issues"
+Changelog = "https://github.com/tidybytetools/mcp-tool-lint/releases"
 
 [project.scripts]
 mcp-tool-lint = "mcp_tool_lint.cli:main"

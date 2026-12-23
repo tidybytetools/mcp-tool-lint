@@ -11,7 +11,7 @@ A small, free linter for MCP tools. It reads the tool list your MCP server gives
 Made by [Tidy Byte Tools](https://tidybytetools.com). More free tools: [tidybytetools.com/tools](https://tidybytetools.com/tools/).
 
 [![ci](https://github.com/tidybytetools/mcp-tool-lint/actions/workflows/ci.yml/badge.svg)](https://github.com/tidybytetools/mcp-tool-lint/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/tidybytetools/mcp-tool-lint/blob/main/LICENSE)
 
 ## Install
 
@@ -274,4 +274,4 @@ python3 -m unittest discover -s tests
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](https://github.com/tidybytetools/mcp-tool-lint/blob/main/LICENSE).
