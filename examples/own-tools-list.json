@@ -1,0 +1,65 @@
+{
+  "tools": [
+    {
+      "name": "lint_mcp_tools",
+      "description": "Lint MCP tool definitions and return a score from 0 to 100 plus every finding. Checks names, descriptions, JSON schemas, safety annotations, prompt-injection text and token cost.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tools_json": {
+            "type": "string",
+            "description": "The tools as JSON text: a tools/list result, a JSON array of tools, or a JSON-RPC response that holds result.tools."
+          },
+          "strict": {
+            "type": "boolean",
+            "description": "Count warnings as failures when deciding pass or fail.",
+            "default": false
+          }
+        },
+        "required": [
+          "tools_json"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "title": "Lint MCP tools"
+      },
+      "title": "Lint MCP tools"
+    },
+    {
+      "name": "estimate_mcp_tokens",
+      "description": "Estimate how many context tokens an MCP tool list uses, in total and for each tool, and say whether it goes over the token budget.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tools_json": {
+            "type": "string",
+            "description": "The tools as JSON text: a tools/list result, a JSON array of tools, or a JSON-RPC response that holds result.tools."
+          },
+          "token_budget": {
+            "type": "integer",
+            "description": "Token budget for all tools together.",
+            "default": 4000,
+            "minimum": 1
+          }
+        },
+        "required": [
+          "tools_json"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "title": "Estimate MCP tool tokens"
+      },
+      "title": "Estimate MCP tool tokens"
+    }
+  ]
+}

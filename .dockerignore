@@ -1,0 +1,9 @@
+.git
+__pycache__
+*.pyc
+.pytest_cache
+tests
+_ref
+_ref
+*.egg-info
+build

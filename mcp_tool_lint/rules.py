@@ -1,0 +1,33 @@
+"""Rule catalog for mcp-tool-lint. Every rule has an ID, a level and a short title."""
+
+RULES = [
+    ("MTL001", "error", "Missing or empty tool name"),
+    ("MTL002", "error", "Tool name has bad characters or is longer than 64 characters"),
+    ("MTL003", "error", "Duplicate tool name"),
+    ("MTL004", "warning", "Missing or empty description"),
+    ("MTL005", "warning", "Description too short (under 15 characters)"),
+    ("MTL006", "warning", "Description too long (over 1000 characters)"),
+    ("MTL007", "error", "Missing inputSchema"),
+    ("MTL008", "error", "inputSchema is not an object schema (type must be \"object\")"),
+    ("MTL009", "error", "required lists a property that is not defined in properties"),
+    ("MTL010", "warning", "Property has no type"),
+    ("MTL011", "warning", "Property has no description"),
+    ("MTL012", "warning", "Vague parameter name (data, input, arg, x, ...) with no description"),
+    ("MTL013", "warning", "Schema nested deeper than 4 levels"),
+    ("MTL014", "warning", "Large or deep anyOf/oneOf that confuses smaller models"),
+    ("MTL015", "error", "Invalid enum (empty, duplicates, or values of the wrong type)"),
+    ("MTL016", "warning", "Write, delete, send or exec style tool is missing safety annotations"),
+    ("MTL017", "warning", "Prompt-injection or hidden-instruction pattern in a description"),
+    ("MTL018", "warning", "All tool definitions together go over the token budget"),
+    ("MTL019", "warning", "One tool definition goes over the per-tool token budget"),
+    ("MTL020", "error", "Tool entry is not a JSON object"),
+    ("MTL021", "error", "required or properties has the wrong JSON type"),
+    ("MTL022", "warning", "Tool name does not use snake_case or camelCase words"),
+    ("MTL023", "info", "Tool has no annotations at all"),
+    ("MTL024", "warning", "Annotation hint has a value that is not true or false"),
+    ("MTL025", "warning", "Invisible or direction-changing Unicode character in text"),
+    ("MTL026", "warning", "outputSchema is present but is not an object schema"),
+    ("MTL027", "info", "Tool name is not unique once letter case is ignored"),
+    ("MTL028", "warning", "Property uses a type name that JSON Schema does not have"),
+]
+RULE_MAP = {r[0]: {"level": r[1], "title": r[2]} for r in RULES}
