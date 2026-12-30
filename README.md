@@ -6,7 +6,7 @@ A small, free linter for MCP tools. It reads the tool list your MCP server gives
 
 - **Zero dependencies.** Only the Python standard library. Python 3.10 or newer.
 - **Works on files or live servers.** Lint a saved `tools/list` JSON file, stdin, or start your local stdio MCP server with `--cmd`.
-- **30 rules** with clear IDs (`MTL001` to `MTL030`): bad names, broken JSON schemas, vague parameters, missing safety annotations, prompt-injection text, and token budgets.
+- **31 rules** with clear IDs (`MTL001` to `MTL031`): bad names, broken JSON schemas, vague parameters, missing safety annotations, prompt-injection text, and token budgets.
 - **Three output formats:** plain text with a score from 0 to 100, JSON, and SARIF for GitHub Code Scanning.
 - **Also an MCP server,** so Claude Code, Cursor and other AI apps can lint tools for you.
 
@@ -19,7 +19,7 @@ Made by [Tidy Byte Tools](https://tidybytetools.com). More free tools: [tidybyte
 
 ## Try it free in your browser & Open Dataset
 
-- **Browser linter (no install):** [MCP Tool Lint on Hugging Face](https://huggingface.co/spaces/tidybytetools/mcp-tool-lint) runs the same 30 rules on a pasted tool list, right in your browser.
+- **Browser linter (no install):** [MCP Tool Lint on Hugging Face](https://huggingface.co/spaces/tidybytetools/mcp-tool-lint) checks a pasted tool list, right in your browser.
 - **Open dataset:** [Official MCP Registry Audit 2027](https://huggingface.co/datasets/tidybytetools/official-mcp-registry-audit-2027) has the lint results for all 2,059 servers in the Official MCP Registry, free to browse and download.
 - **Full report:** [Official MCP Registry schema audit 2027](https://tidybytetools.com/guides/official-mcp-registry-schema-audit-2027/) explains the findings and how to fix the most common problems.
 
@@ -246,6 +246,7 @@ mcp-tool-lint tools.json --format sarif > mcp-tool-lint.sarif
 | MTL028 | warning | Property uses a type name that JSON Schema does not have |
 | MTL029 | error | Dangling `$ref`: a local `$ref` pointer does not resolve inside the tool schema |
 | MTL030 | warning | `additionalProperties` is an object schema, or `$ref` has sibling keywords (strict MCP clients reject or drop these) |
+| MTL031 | warning | Default value does not match the declared type or enum |
 
 Notes on a few rules:
 
