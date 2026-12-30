@@ -88,6 +88,34 @@ class TestRules(unittest.TestCase):
         self.assertEqual(rep["findings"], [])
         self.assertEqual(rep["score"], 100)
 
+    def test_mtl031_nested_default(self):
+        props = {"options": {"type": "object", "properties": {
+            "limit": {"type": "integer", "default": "ten"}}}}
+        report = lint_tools([tool(props=props)])
+        findings = [f for f in report["findings"] if f["rule"] == "MTL031"]
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["level"], "warning")
+        self.assertEqual(findings[0]["path"], "inputSchema.properties.options.properties.limit.default")
+
+    def test_mtl031_default_types_and_enums(self):
+        for schema, warn in [
+            ({"type": "integer", "default": 10}, False),
+            ({"type": "integer", "default": 10.0}, False),
+            ({"type": "number", "default": 1.5}, False),
+            ({"type": "boolean", "default": True}, False),
+            ({"type": "string", "default": None}, True),
+            ({"type": ["string", "null"], "default": None}, False),
+            ({"type": ["string", "number"], "default": True}, True),
+            ({"default": 2}, False),
+            ({"enum": ["red", "blue"], "default": "green"}, True),
+            ({"enum": [1], "default": True}, True),
+            ({"enum": [1], "default": 1.0}, False),
+            ({"enum": [[False]], "default": [0]}, True),
+        ]:
+            with self.subTest(schema=schema):
+                report = lint_tools([tool(props={"option": schema})])
+                self.assertEqual("MTL031" in rules_of(report), warn)
+
     def test_mtl001_missing_name(self):
         t = tool()
         del t["name"]

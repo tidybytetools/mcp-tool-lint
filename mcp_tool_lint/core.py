@@ -240,6 +240,14 @@ class Linter:
                 self.check_schema(tool, b, "%s.allOf[%d]" % (path, i), depth)
         if "enum" in node:
             self.check_enum(tool, node["enum"], types, path)
+        if "default" in node:
+            default = node["default"]
+            enum = node.get("enum")
+            if types and not any(_type_matches(default, ty) for ty in types):
+                self.add("MTL031", tool, "default does not match type %s" %
+                         "/".join(map(str, types)), path + ".default")
+            elif isinstance(enum, list) and not any(_same_value(default, v) for v in enum):
+                self.add("MTL031", tool, "default is not in enum", path + ".default")
         props = node.get("properties")
         if "properties" in node and not isinstance(props, dict):
             self.add("MTL021", tool, "properties must be a JSON object", path + ".properties")
@@ -463,11 +471,22 @@ class Linter:
         }
 
 
+def _same_value(left, right):
+    """JSON booleans are distinct from numbers, including inside arrays and objects."""
+    if isinstance(left, bool) or isinstance(right, bool):
+        return left is right
+    if isinstance(left, list) and isinstance(right, list):
+        return len(left) == len(right) and all(_same_value(a, b) for a, b in zip(left, right))
+    if isinstance(left, dict) and isinstance(right, dict):
+        return left.keys() == right.keys() and all(_same_value(left[k], right[k]) for k in left)
+    return left == right
+
+
 def _type_matches(v, ty):
     if ty == "string":
         return isinstance(v, str)
     if ty == "integer":
-        return isinstance(v, int) and not isinstance(v, bool)
+        return (isinstance(v, int) and not isinstance(v, bool)) or (isinstance(v, float) and v.is_integer())
     if ty == "number":
         return isinstance(v, (int, float)) and not isinstance(v, bool)
     if ty == "boolean":
