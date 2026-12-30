@@ -414,6 +414,13 @@ class Linter:
         words = set(_split_words(name)) if isinstance(name, str) else set()
         risky = sorted(words & WRITE_WORDS)
         missing = [h for h in HINTS if h not in ann]
+        if risky and ann.get("readOnlyHint") is True:
+            self.add(
+                "MTL016",
+                label,
+                "name suggests a change (%s) but readOnlyHint is true" % ", ".join(risky),
+                "annotations.readOnlyHint",
+            )
         if risky and missing:
             self.add("MTL016", label, "name suggests a change (%s) but annotations are missing: %s" %
                      (", ".join(risky), ", ".join(missing)))

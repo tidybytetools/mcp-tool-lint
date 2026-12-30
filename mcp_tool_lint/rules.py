@@ -16,7 +16,7 @@ RULES = [
     ("MTL013", "warning", "Schema nested deeper than 4 levels"),
     ("MTL014", "warning", "Large or deep anyOf/oneOf that confuses smaller models"),
     ("MTL015", "error", "Invalid enum (empty, duplicates, or values of the wrong type)"),
-    ("MTL016", "warning", "Write, delete, send or exec style tool is missing safety annotations"),
+    ("MTL016", "warning", "Write, delete, send or exec style tool has missing or contradictory safety annotations"),
     ("MTL017", "warning", "Prompt-injection or hidden-instruction pattern in a description"),
     ("MTL018", "warning", "All tool definitions together go over the token budget"),
     ("MTL019", "warning", "One tool definition goes over the per-tool token budget"),
