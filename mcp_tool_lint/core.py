@@ -417,6 +417,9 @@ class Linter:
         if risky and missing:
             self.add("MTL016", label, "name suggests a change (%s) but annotations are missing: %s" %
                      (", ".join(risky), ", ".join(missing)))
+        if risky and ann.get("readOnlyHint") is True:
+            self.add("MTL016", label, "name suggests a change (%s) but readOnlyHint is true; clients may skip asking before calling" %
+                     ", ".join(risky))
         elif not ann:
             self.add("MTL023", label, "no annotations; adding readOnlyHint and friends helps clients ask before risky actions")
 
