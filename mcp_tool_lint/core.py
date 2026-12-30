@@ -240,6 +240,8 @@ class Linter:
                 self.check_schema(tool, b, "%s.allOf[%d]" % (path, i), depth)
         if "enum" in node:
             self.check_enum(tool, node["enum"], types, path)
+        if "default" in node:
+            self.check_default(tool, node["default"], types, node.get("enum"), path)
         props = node.get("properties")
         if "properties" in node and not isinstance(props, dict):
             self.add("MTL021", tool, "properties must be a JSON object", path + ".properties")
@@ -299,6 +301,24 @@ class Linter:
             for v in enum:
                 if not any(_type_matches(v, ty) for ty in types):
                     self.add("MTL015", tool, "enum value %s does not match type %s" % (json.dumps(v), "/".join(map(str, types))), path + ".enum")
+
+    def check_default(self, tool, default, types, enum, path):
+        valid_types = [ty for ty in types if ty in JSON_TYPES]
+        if valid_types and not any(_type_matches(default, ty) for ty in valid_types):
+            self.add(
+                "MTL031",
+                tool,
+                "default %s does not match type %s" % (json.dumps(default), "/".join(map(str, valid_types))),
+                path + ".default",
+            )
+        if isinstance(enum, list) and enum:
+            if not any(isinstance(v, bool) == isinstance(default, bool) and v == default for v in enum):
+                self.add(
+                    "MTL031",
+                    tool,
+                    "default %s is not one of the allowed enum values" % json.dumps(default),
+                    path + ".default",
+                )
 
 
     def check_refs_and_compat(self, tool, root, path, node=None, seen=None, depth=0):

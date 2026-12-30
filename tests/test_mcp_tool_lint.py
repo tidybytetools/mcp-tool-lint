@@ -273,6 +273,42 @@ class TestRules(unittest.TestCase):
         t = tool(outputSchema={"type": "object", "additionalProperties": {"type": "string"}})
         self.assertIn("MTL030", rules_of(lint_tools([t]), "warning"))
 
+    def test_mtl031_default_type_and_enum(self):
+        # Mismatched primitive type
+        t = tool(props={"limit": {"type": "integer", "description": "Max items.", "default": "ten"}})
+        rep = lint_tools([t])
+        fs = [f for f in rep["findings"] if f["rule"] == "MTL031"]
+        self.assertEqual(len(fs), 1)
+        self.assertEqual(fs[0]["path"], "inputSchema.properties.limit.default")
+        self.assertIn("does not match type integer", fs[0]["message"])
+
+        # Nested property mismatch
+        nested = tool(props={"cfg": {"type": "object", "description": "Config.", "properties": {
+            "retries": {"type": "integer", "description": "Retry count.", "default": True}}}})
+        fs_nested = [f for f in lint_tools([nested])["findings"] if f["rule"] == "MTL031"]
+        self.assertEqual([f["path"] for f in fs_nested], ["inputSchema.properties.cfg.properties.retries.default"])
+
+        # Enum mismatch
+        bad_enum = tool(props={"mode": {"type": "string", "description": "Mode.", "enum": ["fast", "safe"], "default": "turbo"}})
+        fs_enum = [f for f in lint_tools([bad_enum])["findings"] if f["rule"] == "MTL031"]
+        self.assertEqual(len(fs_enum), 1)
+        self.assertIn("allowed enum values", fs_enum[0]["message"])
+
+        # Valid defaults: integer, number, boolean, nullable union, untyped property, valid enum
+        good = tool(props={
+            "limit": {"type": "integer", "description": "Max.", "default": 10},
+            "ratio": {"type": "number", "description": "Ratio.", "default": 1.5},
+            "flag": {"type": "boolean", "description": "Flag.", "default": True},
+            "opt": {"type": ["string", "null"], "description": "Optional.", "default": None},
+            "mode": {"type": "string", "description": "Mode.", "enum": ["fast", "safe"], "default": "fast"},
+            "free": {"description": "Any value.", "anyOf": [{"type": "string"}, {"type": "integer"}], "default": "x"},
+        })
+        self.assertNotIn("MTL031", rules_of(lint_tools([good])))
+
+        # null default rejected when null is not allowed
+        bad_null = tool(props={"opt": {"type": "string", "description": "Opt.", "default": None}})
+        self.assertIn("MTL031", rules_of(lint_tools([bad_null]), "warning"))
+
     def test_score_drops_with_errors(self):
         t = tool(name="bad name")
         rep = lint_tools([t])
